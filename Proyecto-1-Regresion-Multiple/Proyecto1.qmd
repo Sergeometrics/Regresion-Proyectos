@@ -448,7 +448,39 @@ Nuestro modelo con mejor valor de `AIC` es nuestro modelo optimizado con todas l
 
 Nuestro segundo mejor modelo fue el segundo optimizado del comando `step()`, el cual, aunque con un AIC mayor a nuestro `modelo_optimizado` original, tiene una disminución notable del número de variables y del porcentaje de estas que podemos considerar estadísticamente significativas.
 
-Nuestro tercer modelo, el "creado manualmente", se queda rezagado comparado a los otros 2 al comparar tanto el AIC como el $R²_{adj}$, siendo este el modelo inferior a pesar de su sencillez.
+Nuestro tercer modelo, el "creado manualmente", se queda rezagado comparado a los otros 2 al comparar tanto el AIC como el $R²_{adj}$, siendo este el modelo inferior a pesar de su sencillez, los siguientes son sus coeficientes y sus interpretaciones correspondientes.
+
+
+Se utilizará nuestro modelo optimizado 2 para realizar predicciones, ya que es el modelo más simple y con AIC onsiderablemente bajo  de los tres modelos finalistas, a continuacion sus coeficientes e interpretaciones: 
+
+
+- `(Intercept)` = 2.884e+09: valor esperado de la taquilla cuando todas las variables son 0.
+
+- `runtimeMinutes` = 7.948e+04: por cada minuto extra de duración, la taquilla aumenta ~79.5 mil USD (ceteris paribus). No significativo (p = 0.604).
+
+- `averageRating` = −4.652e+08: efecto principal del rating, no interpretable directamente porque rating participa en interacciones; su efecto real depende del presupuesto y el año de estreno.
+
+- `numVotes` = 1.595e+04: por cada voto adicional en IMDb, la taquilla aumenta ~16 mil USD, manteniendo las demás variables en cero.
+
+- `presupuesto` = −2.842: efecto principal negativo; en presencia de las interacciones positivas (con rating y votos), el efecto total del presupuesto en los niveles reales de los datos es positivo.
+
+- `startYear` = −1.426e+06: por año adicional de estreno, la taquilla disminuye ~1.43 millones USD (ceteris paribus). No significativo.
+
+- `popularity` = 5.754e+05: por cada unidad de popularidad (TMDb), la taquilla aumenta ~575 mil USD. No significativo.
+
+- `runtimeMinutes:numVotes` = −7.535: la pendiente de la duración disminuye 7.5 USD por cada voto extra; en películas muy votadas, durar más deja de ayudar tanto.
+
+- `runtimeMinutes:presupuesto` = 2.033e-02: la pendiente de la duración aumenta 0.02 USD por cada dólar de presupuesto; en películas caras, durar más paga mejor.
+
+- `averageRating:presupuesto` = 0.286: el efecto del rating sobre la taquilla aumenta 0.29 USD por dólar de presupuesto; calificar bien paga más en películas de gran presupuesto.
+
+- `averageRating:startYear` = 2.287e+05: el efecto del rating aumenta ~229 mil USD por año de estreno; una buena calificación vale más en años recientes.
+
+- `numVotes:presupuesto` = 2.427e-06: el efecto del número de votos aumenta con el presupuesto; la interacción de la audiencia es más rentable en películas costosas.
+
+- `numVotes:startYear` = −7.330: el efecto de los votos cae 7.3 USD por año; en años recientes el volumen de votos "vale" menos (los votos se inflaron con el tiempo).
+
+- `numVotes:popularity` = −9.531: el efecto de los votos se reduce 9.5 USD por unidad de popularidad; votos y popularidad comparten parte del efecto (coherente con la colinealidad detectada entre ellas).
 
 # Parte #4: Predicciones usando el modelo optimizado 2
 
