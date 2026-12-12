@@ -87,10 +87,10 @@ abline(h = 0, col = "red", lwd = 2)
 # En las restas queremos números grandes, pues queremos la estadística de prueba 
 # "sum(residuales^2)" pequeña.
 
-qchisq(p = 0.95, df = nrow(Cons_med) - 6) - sum(r.pearson1.1^2)
-qchisq(p = 0.95, df = nrow(Cons_med) - 6) - sum(r.pearson1.2^2)
-qchisq(p = 0.95, df = nrow(Cons_med) - 10) - sum(r.pearson2.1^2)
-qchisq(p = 0.95, df = nrow(Cons_med) - 10) - sum(r.pearson2.3^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo1.1), "df")) - sum(r.pearson1.1^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo1.2), "df")) - sum(r.pearson1.2^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.1), "df")) - sum(r.pearson2.1^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.3), "df")) - sum(r.pearson2.3^2)
 
 # Los modelos 1.1 y 2.1 a través de la prueba son claramente malos, luego los eliminamos.
 # Entre los modelos 1.2 y 2.3, el "mejor" es 1.2
@@ -121,28 +121,46 @@ plot(r.pearson.zinb.manual)
 plot(fitted(modelo.zinb.manual), r.pearson.zinb.manual)
 abline(h = 0, col = "red", lwd = 2)
 
+modelo2.5 <- zeroinfl(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip|
+  Num_enf + prescrip,
+  data = Cons_med,
+  dist = "poisson")
+summary(modelo2.5)
+
+modelo.zip.manual3.1 <- step(modelo2.5)
+summary(modelo.zip.manual3.1)
+
+r.pearson.zip.manual3.1 <- residuals(modelo.zip.manual3.1, type = "pearson")
+plot(r.pearson.zip.manual3.1)
+plot(fitted(modelo.zip.manual), r.pearson.zip.manual3.1)
+abline(h = 0, col = "red", lwd = 2)
+
 ## Prueba chisq
 
-qchisq(p = 0.95, df = nrow(Cons_med) - 6) - sum(r.pearson.nb.manual^2)
-qchisq(p = 0.95, df = nrow(Cons_med) - 19) - sum(r.pearson.zinb.manual^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.manual), "df")) - 
+  sum(r.pearson.nb.manual^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zinb.manual), "df")) - 
+  sum(r.pearson.zinb.manual^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual3.1), "df")) - 
+  sum(r.pearson.zip.manual3.1^2) # Este es el único malo
 
-# Ambos modelos son útiles, pero el modelo.nb.manual es mejor
+# Dos modelos son útiles, pero el modelo.nb.manual es mejor
 # Ahora probaré con un modelo inicial más grande
 
 modelo.nb.full <- glm.nb(Num_dias_inc ~ (Num_dia_hosp + prescrip + tcond2 + no_prescrip + 
   Percep + Med_prep + Ing_JH + Num_enf + num_con_doc)^2)
 summary(modelo.nb.full)
 
-qchisq(p = 0.95, df = attr(logLik(modelo.zinb.manual), "df")) - 
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zinb.manual), "df")) - 
   sum((residuals(modelo.nb.full, type = "pearson"))^2)
 # Por chi es malo, hagamos step
 
 modelo.nb.optimizado <- step(modelo.nb.full)
 summary(modelo.nb.optimizado)
 
-qchisq(p = 0.95, df = attr(logLik(modelo.nb.optimizado), "df")) - 
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.optimizado), "df")) - 
   sum((residuals(modelo.nb.optimizado, type = "pearson"))^2)
-# Por chi es malo, lo eliminamos
+# No es malo, pero tenemos modelos mejores
 
 modelo.zinb.full <- zeroinfl(Num_dias_inc ~ (Edad + Num_dia_hosp + Sexo + Num_enf + prescrip + 
   tcond2 + Med_prep + no_prescrip + Percep)^2|1,
@@ -159,4 +177,56 @@ summary(modelo.zip.full)
 modelo.zip.optimizado <- step(modelo.zip.full)
 summary(modelo.zip.optimizado)
 
+r.pearson.zip.optimizado <- residuals(modelo.zip.optimizado, type = "pearson")
+plot(r.pearson.zip.optimizado)
 
+## Prueba chisq
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.optimizado), "df")) -
+  sum(r.pearson.zip.optimizado^2)
+# Es malo (menos mal, más fácil de interpretar los betas anteriores)
+
+modelo.zip.manual <- step(zeroinfl(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip + 
+  tcond2 + Med_prep + no_prescrip + Percep|Num_enf + prescrip,
+  data = Cons_med,
+  dist = "poisson"))
+summary(modelo.zip.manual)
+
+r.pearson.zip.manual <- residuals(modelo.zip.manual, type = "pearson")
+plot(r.pearson.zip.manual)
+
+## Prueba chisq
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual), "df")) -
+  sum(r.pearson.zip.manual^2)
+# También es malo
+
+car::vif(modelo.zip.manual) # Tal vez Edad y Num_enf son colineales.
+# Voy a eliminar ambas por separado a ver qué pasa
+
+modelo.zip.manual1.1 <- update(modelo.zip.manual, ~ . - Edad)
+car::vif(modelo.zip.manual1.1)
+
+modelo.zip.manual1.2 <- update(modelo.zip.manual, ~ . - Num_enf)
+car::vif(modelo.zip.manual1.2)
+
+# En ambos casos, la otra variable sigue siendo colineal, entonces las eliminaré a las dos
+
+modelo.zip.manual2.1 <- update(modelo.zip.manual, ~ . - Edad - Num_enf)
+car::vif(modelo.zip.manual2.1)
+
+## Prueba chisq
+
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual2.1), "df")) -
+  sum(residuals(modelo.zip.manual2.1)^2)
+# Es malo
+
+## Modelos aceptables: modelo.nb.optimizado, modelo.zinb.manual, modelo.nb.manual, modelo2.3,
+# modelo1.2
+
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo1.2), "df")) - sum(r.pearson1.2^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.3), "df")) - sum(r.pearson2.3^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.manual), "df")) - 
+  sum(r.pearson.nb.manual^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zinb.manual), "df")) - 
+  sum(r.pearson.zinb.manual^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.optimizado), "df")) - 
+  sum((residuals(modelo.nb.optimizado, type = "pearson"))^2)
