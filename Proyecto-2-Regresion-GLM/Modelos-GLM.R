@@ -8,7 +8,6 @@ library(GGally)
 library(pscl)
 library(AER)
 library(MASS)
-library(MuMIn)
 
 ### Cargar datos
 Cons_med <- read_excel("1. Cons_med.xlsx", sheet = "Sheet1")
@@ -158,6 +157,8 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zinb.manual), "df")) -
 modelo.nb.optimizado <- step(modelo.nb.full)
 summary(modelo.nb.optimizado)
 
+r.pearson.nb.optimizado <- residuals(modelo.nb.optimizado, type = "pearson")
+
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.optimizado), "df")) - 
   sum((residuals(modelo.nb.optimizado, type = "pearson"))^2)
 # No es malo, pero tenemos modelos mejores
@@ -230,3 +231,36 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zinb.manual), "df")) -
   sum(r.pearson.zinb.manual^2)
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.optimizado), "df")) - 
   sum((residuals(modelo.nb.optimizado, type = "pearson"))^2)
+
+## Devianza
+# No se usa, pues no es comparable
+
+## Pseudo R^2
+
+modelo.nb.nulo <- glm.nb(Num_dias_inc ~ 1) # 1.2, nb.manual, nb.optimizado
+modelo.zinb.nulo <- zeroinfl(Num_dias_inc ~ 1|1, dist = "negbin") #2.3, zinb.manual
+
+pseudo.R2.McFadden1.2 <- (logLik(modelo.nb.nulo)-logLik(modelo1.2))/logLik(modelo.nb.nulo)
+
+pseudo.R2.McFadden2.3 <- (logLik(modelo.zinb.nulo)-logLik(modelo2.3))/logLik(modelo.zinb.nulo)
+
+pseudo.R2.McFadden.nb.manual <- (logLik(modelo.nb.nulo)-logLik(modelo.nb.manual))/logLik(modelo.nb.nulo)
+
+pseudo.R2.McFadden.zinb.manual <- (logLik(modelo.zinb.nulo)-logLik(modelo.zinb.manual))/logLik(modelo.zinb.nulo)
+
+pseudo.R2.McFadden.nb.optimizado <- (logLik(modelo.nb.nulo)-logLik(modelo.nb.optimizado))/logLik(modelo.nb.nulo)
+
+# Parece que el zinb.manual es mejor
+
+## Análisis residual
+# modelo1.2
+
+Cons_med_res <- Cons_med |> mutate(residuales1.2 = r.pearson1.2, residuales2.3 = r.pearson2.3, 
+    residuales.nb.manual = r.pearson.nb.manual, residuales.zinb.manual = r.pearson.zinb.manual, 
+  residuales.nb.optimizado = r.pearson.nb.optimizado)
+
+ggpairs(Cons_med_res[c("Sexo", "Edad", "Ing_JH", "Med_prep", "Sisben", "Num_enf", "Percep", 
+  "tcond1", "tcond2", "num_con_doc", "num_con_no_doc", "Num_hosp", "Num_dia_hosp", "medicine", 
+  "prescrip", "no_prescrip", "residuales1.2", "residuales2.3", "residuales.nb.manual", 
+  "residuales.zinb.manual", "residuales.nb.optimizado")])
+
