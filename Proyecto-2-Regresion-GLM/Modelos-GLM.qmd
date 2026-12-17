@@ -3,6 +3,10 @@ title: "Modelos lineales generalizados"
 ---
 
 ```{r}
+#| echo: false
+#| warning: false
+#| message: false
+
 library(readxl)
 library(ggplot2)
 library(dplyr)
@@ -19,6 +23,11 @@ library(MASS)
 En primer lugar se usará la base de datos proporcionada para el curso:
 
 ```{r}
+
+#| warning: false
+#| message: false
+#| eval: false
+
 Cons_med <- read_excel("../1. Cons_med.xlsx", sheet = "Sheet1")
 View(Cons_med)
 attach(Cons_med)
@@ -68,7 +77,13 @@ Definiendo a nuestra variable respuesta como `Num_dias_inc` se cree que las vari
 
 ## Variable respuesta
 
+Analizaremos las correlaciones y el histograma en los siguientes gráficos:
+
 ```{r}
+#| echo: false
+#| warning: false
+#| message: false
+
 hist(Num_dias_inc) # Parece estar inflado en cero
 
 ggpairs(Cons_med[c("Sexo", "Edad", "Ing_JH", "Med_prep", "Sisben", "Num_enf", "Percep", "tcond1",
@@ -76,7 +91,9 @@ ggpairs(Cons_med[c("Sexo", "Edad", "Ing_JH", "Med_prep", "Sisben", "Num_enf", "P
   "no_prescrip", "Num_dias_inc")])
 ```
 
-## Hipótesis
+Basado en los graficos de correlaciones realizaremos los modelos iniciales.
+
+## 
 
 # Modelos iniciales
 
@@ -85,6 +102,10 @@ De acuerdo con nuestra hipótesis y nuestro análisis prelilminar realizaremos v
 ## Regresión Poisson y binomial negativa
 
 ```{r}
+
+#| warning: false
+#| message: false
+
 # Primero quiero ver cómo se comporta la disperción de los residuales usando glm poi
 
 modelo1.1 <- glm(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip,
@@ -114,6 +135,11 @@ abline(h = 0, col = "red", lwd = 2) # No estoy seguro de que muestre que esté c
 De acuerdo con nuestra variable dependiente vamos a realizar modelos con `zero inflated`, asi verificamos la validez de estos modelos y la viabilidad de usarlos:
 
 ```{r}
+
+
+#| warning: false
+#| message: false
+
 # Modelos ZI
 modelo2.1 <- zeroinfl(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip|
   Ing_JH + Num_enf + prescrip,
@@ -153,6 +179,12 @@ Se realiza un filtrado preliminar de algunos modelos, realizando la prueba `qchi
 ## Prueba chi-cuadrado
 
 ```{r}
+
+
+#| warning: false
+#| message: false
+
+
 # Miraré todos a los que le saqué residuales de pearson por si acaso.
 # En las restas queremos números grandes, pues queremos la estadística de prueba 
 # "sum(residuales^2)" pequeña.
@@ -171,6 +203,11 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.3), "df")) - sum(r.pe
 Basado en los resultados de nuestros primeros modelos se creará una segunda tanda de modelos.
 
 ```{r}
+
+
+#| warning: false
+#| message: false
+
 modelo1.3 <- update(modelo1.2, ~ . + tcond2 + Med_prep + no_prescrip + Percep)
 summary(modelo1.3) 
 # Voy a usar la función step para buscar el "mejor" modelo desde los dos modelos sobrevivientes
@@ -217,6 +254,11 @@ abline(h = 0, col = "red", lwd = 2)
 De estos modelos creados de manera manual vamos a comparar y realizar el filtrado de los mejores, los cuales seguiran siendo comparados contra modelos de la funcion `step()`:
 
 ```{r}
+
+#| warning: false
+#| message: false
+
+
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.manual), "df")) - 
   sum(r.pearson.nb.manual^2)
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zinb.manual), "df")) - 
@@ -233,16 +275,19 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual3.1), "df"))
 Se crearán de manera automatizada distintos modelos usando la funcion `step()` usando nuestro modelo full `modelo.nb.full` y sus equivalentes `zero inflated` y `zero inflated negative binomial`
 
 ```{r}
+
+#| warning: false
+#| message: false
+
+
 modelo.nb.full <- glm.nb(Num_dias_inc ~ (Num_dia_hosp + prescrip + tcond2 + no_prescrip + 
   Percep + Med_prep + Ing_JH + Num_enf + num_con_doc)^2)
-summary(modelo.nb.full)
 
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zinb.manual), "df")) - 
   sum((residuals(modelo.nb.full, type = "pearson"))^2)
 # Por chi es malo, hagamos step
 
 modelo.nb.optimizado <- step(modelo.nb.full)
-summary(modelo.nb.optimizado)
 
 r.pearson.nb.optimizado <- residuals(modelo.nb.optimizado, type = "pearson")
 
@@ -254,16 +299,14 @@ modelo.zinb.full <- zeroinfl(Num_dias_inc ~ (Edad + Num_dia_hosp + Sexo + Num_en
   tcond2 + Med_prep + no_prescrip + Percep)^2|1,
   data = Cons_med,
   dist = "negbin")
-summary(modelo.zinb.full)
 
 modelo.zip.full <- zeroinfl(Num_dias_inc ~ (Edad + Num_dia_hosp + Sexo + Num_enf + prescrip + 
   tcond2 + Med_prep + no_prescrip + Percep)^2,
   data = Cons_med,
   dist = "poisson")
-summary(modelo.zip.full)
+
 
 modelo.zip.optimizado <- step(modelo.zip.full)
-summary(modelo.zip.optimizado)
 
 r.pearson.zip.optimizado <- residuals(modelo.zip.optimizado, type = "pearson")
 plot(r.pearson.zip.optimizado)
@@ -272,6 +315,11 @@ plot(r.pearson.zip.optimizado)
 ## Modelos ZIP y colinealidad
 
 ```{r}
+
+
+#| warning: false
+#| message: false
+
 ## Prueba chisq
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.optimizado), "df")) -
   sum(r.pearson.zip.optimizado^2)
@@ -330,6 +378,11 @@ modelo1.2
 
 ```{r}
 
+
+#| warning: false
+#| message: false
+
+
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo1.2), "df")) - sum(r.pearson1.2^2)
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.3), "df")) - sum(r.pearson2.3^2)
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.manual), "df")) - 
@@ -345,6 +398,11 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.optimizado), "df"))
 Para la comparación de nuestros modelos finalistas los vamos a comparar de igual manera usando el $R^2$ de McFadden tal que:
 
 ```{r}
+
+#| warning: false
+#| message: false
+
+
 modelo.nb.nulo <- glm.nb(Num_dias_inc ~ 1) # 1.2, nb.manual, nb.optimizado
 modelo.zinb.nulo <- zeroinfl(Num_dias_inc ~ 1|1, dist = "negbin") #2.3, zinb.manual
 
@@ -426,6 +484,11 @@ predicciones.zinb.manual
 # Análisis de residuales
 
 ```{r}
+
+#| warning: false
+#| message: false
+
+
 # modelo1.2
 
 Cons_med_res <- Cons_med |> mutate(residuales1.2 = r.pearson1.2, residuales2.3 = r.pearson2.3, 
