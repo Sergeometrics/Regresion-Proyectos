@@ -405,6 +405,24 @@ Sin embargo al tratarse de un modelo inflado en ceros tambien se necesita el seg
 
 - **`Percep`:** Un aumento en la percepción disminuye los log-odds de tener un cero adicional en 0.1148. Este efecto es altamente significativo.
 
+# Predicciones
+
+```{r}
+casos_prediccion <- Cons_med |> slice_head(n = 3)
+
+predicciones.zinb.manual <- data.frame(
+  caso = seq_len(nrow(casos_prediccion)),
+  dias_observados = casos_prediccion$Num_dias_inc,
+  dias_predichos = predict(
+    modelo.zinb.manual,
+    newdata = casos_prediccion,
+    type = "response"
+  )
+)
+
+predicciones.zinb.manual
+```
+
 # Análisis de residuales
 
 ```{r}
