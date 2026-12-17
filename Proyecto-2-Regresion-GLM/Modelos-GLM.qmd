@@ -17,7 +17,7 @@ library(MASS)
 ## 
 
 ```{r}
-Cons_med <- read_excel("1. Cons_med.xlsx", sheet = "Sheet1")
+Cons_med <- read_excel("../1. Cons_med.xlsx", sheet = "Sheet1")
 View(Cons_med)
 attach(Cons_med)
 ```
@@ -37,6 +37,8 @@ ggpairs(Cons_med[c("Sexo", "Edad", "Ing_JH", "Med_prep", "Sisben", "Num_enf", "P
 ## Hipótesis
 
 # Modelos iniciales
+
+De acuerdo con nuestra hipótesis y nuestro análisis prelilminar realizaremos varias series de modelos, iniciando con los modelos de:
 
 ## Regresión Poisson y binomial negativa
 
@@ -66,6 +68,8 @@ abline(h = 0, col = "red", lwd = 2) # No estoy seguro de que muestre que esté c
 ```
 
 ## Modelos con inflación de ceros
+
+De acuerdo con nuestra variable dependiente vamos a realizar modelos con `zero inflated`, asi verificamos la validez de estos modelos y la viabilidad de usarlos:
 
 ```{r}
 # Modelos ZI
@@ -102,6 +106,8 @@ abline(h = 0, col = "red", lwd = 2)
 
 # Evaluación y selección de modelos
 
+Se realiza un filtrado preliminar de algunos modelos, realizando la prueba `qchisq`.
+
 ## Prueba chi-cuadrado
 
 ```{r}
@@ -119,6 +125,8 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.3), "df")) - sum(r.pe
 ```
 
 ## Modelos manuales y selección por pasos
+
+Basado en los resultados de nuestros primeros modelos se creará una segunda tanda de modelos.
 
 ```{r}
 modelo1.3 <- update(modelo1.2, ~ . + tcond2 + Med_prep + no_prescrip + Percep)
@@ -158,11 +166,13 @@ summary(modelo.zip.manual3.1)
 
 r.pearson.zip.manual3.1 <- residuals(modelo.zip.manual3.1, type = "pearson")
 plot(r.pearson.zip.manual3.1)
-plot(fitted(modelo.zip.manual), r.pearson.zip.manual3.1)
+plot(fitted(modelo.zip.manual3.1), r.pearson.zip.manual3.1)
 abline(h = 0, col = "red", lwd = 2)
 ```
 
 ## Comparación de los modelos manuales
+
+De estos modelos creados de manera manual vamos a comparar y realizar el filtrado de los mejores, los cuales seguiran siendo comparados contra modelos de la funcion `step()`:
 
 ```{r}
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.manual), "df")) - 
@@ -177,6 +187,8 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual3.1), "df"))
 ```
 
 ## Modelos iniciales grandes
+
+Se crearán de manera automatizada distintos modelos usando la funcion `step()` usando nuestro modelo full `modelo.nb.full` y sus equivalentes `zero inflated` y `zero inflated negative binomial`
 
 ```{r}
 modelo.nb.full <- glm.nb(Num_dias_inc ~ (Num_dia_hosp + prescrip + tcond2 + no_prescrip + 
@@ -260,11 +272,21 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual2.1), "df"))
 
 # Selección del modelo final
 
-## Comparación de modelos aceptables
+## Comparación de modelos finalistas
+
+Nuestros modelos finalistas que fueron vistos durante las distintas creaciones serán:
+
+modelo.nb.optimizado
+
+modelo.zinb.manual
+
+modelo.nb.manual
+
+modelo2.3
+
+modelo1.2
 
 ```{r}
-## Modelos aceptables: modelo.nb.optimizado, modelo.zinb.manual, modelo.nb.manual, modelo2.3,
-# modelo1.2
 
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo1.2), "df")) - sum(r.pearson1.2^2)
 qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.3), "df")) - sum(r.pearson2.3^2)
@@ -277,6 +299,8 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.optimizado), "df"))
 ```
 
 ## Pseudo-(R\^2) de McFadden
+
+Para la comparación de nuestros modelos finalistas los vamos a comparar de igual manera usando el $R^2$ de McFadden tal que:
 
 ```{r}
 modelo.nb.nulo <- glm.nb(Num_dias_inc ~ 1) # 1.2, nb.manual, nb.optimizado
@@ -295,6 +319,50 @@ pseudo.R2.McFadden.nb.optimizado <- (logLik(modelo.nb.nulo)-logLik(modelo.nb.opt
 # Parece que el zinb.manual es mejor
 ```
 
+Con esto vemos que, basado en este $R^2$ de McFadden nuestro modelo `zinb.manual` sería el modelo con mayor capacidad explicativa de los creados, así que este será el modelo con el cual se realizarán predicciones, sus coeficientes se interpretaran de la siguiente manera:
+
+#### Modelo de conteo
+
+- **`Intercept :`** El número base de días de ingreso es aproximadamente 2.4 días (e\^0.8829), manteniendo constantes todas las demás variables.
+
+- **`Edad` :** Cada año adicional de edad se asocia con un aumento del 1.35% en el número de días de ingreso. Este efecto es estadísticamente significativo.
+
+- **`Num_dia_hosp` :** Cada día adicional de hospitalización previa se asocia con un aumento del 1.24% en los días de ingreso. Este efecto es estadísticamente significativo.
+
+- **`Num_enf`:** Cada enfermedad adicional se asocia con una disminución del 6.27% en los días de ingreso. Este resultado muestra una tendencia a la significancia pero no alcanza el nivel convencional de 0.05.
+
+- **`Prescrip` :** La presencia de prescripción se asocia con un aumento del 3.71% en los días de ingreso, pero este efecto no es estadísticamente significativo.
+
+- **`Tcond2` :** La presencia de la condición crónica 2 se asocia con un aumento del 20.20% en los días de ingreso. Este efecto es estadísticamente significativo.
+
+- **`Med_prep`:** La presencia de preparación médica se asocia con una disminución del 30.04% en los días de ingreso. Este efecto es altamente significativo.
+
+- **`No_prescrip`:** La ausencia de prescripción se asocia con una disminución del 1.55% en los días de ingreso, pero este efecto no es estadísticamente significativo.
+
+- **`Percep`:** Un aumento en la percepción se asocia con un aumento del 7.99% en los días de ingreso. Este efecto es altamente significativo.
+
+Sin embargo al tratarse de un modelo inflado en ceros tambien se necesita el segundo modelo "generador de ceros".
+
+#### Modelo de inflación de ceros
+
+- **`Intercept` :** El log-odds base de tener un cero adicional (cero inflado) es 1.2571, lo que indica una probabilidad considerable de observar ceros adicionales.
+
+- **`Edad` :** Cada año adicional de edad aumenta los log-odds de tener un cero adicional en 0.0231. Este efecto es altamente significativo, lo que sugiere que las personas mayores tienen mayor probabilidad de tener cero días de ingreso.
+
+- **`Num_dia_hosp`:** Cada día adicional de hospitalización previa disminuye los log-odds de tener un cero adicional en 0.0195. Este efecto es altamente significativo.
+
+- **`Num_enf` :** Cada enfermedad adicional disminuye los log-odds de tener un cero adicional en 0.1051. Este efecto es estadísticamente significativo.
+
+- **`Prescrip`:** La presencia de prescripción disminuye los log-odds de tener un cero adicional en 0.2682. Este efecto es altamente significativo, indicando que las personas con prescripción tienen menor probabilidad de tener cero días de ingreso.
+
+- **`Tcond2`:** La presencia de la condición crónica 2 disminuye los log-odds de tener un cero adicional en 0.5782. Este efecto es altamente significativo y de gran magnitud, indicando que las personas con esta condición crónica tienen mucha menor probabilidad de tener cero días de ingreso.
+
+- **`Med_prep`:** La presencia de preparación médica disminuye los log-odds de tener un cero adicional en 0.2276. Este efecto es estadísticamente significativo.
+
+- **`No_prescrip`:** La ausencia de prescripción disminuye los log-odds de tener un cero adicional en 0.1997. Este efecto es estadísticamente significativo.
+
+- **`Percep`:** Un aumento en la percepción disminuye los log-odds de tener un cero adicional en 0.1148. Este efecto es altamente significativo.
+
 # Análisis de residuales
 
 ```{r}
@@ -311,3 +379,7 @@ ggpairs(Cons_med_res[c("Sexo", "Edad", "Ing_JH", "Med_prep", "Sisben", "Num_enf"
 ```
 
 # Conclusiones
+
+Al tratarse de una prediccion de `num_dias_inc` es entendible que la generacion de un modelo `zero inflated` sea de las mas exitosas. es asi como se generaron predicciones bajo un modelo con interpretabilidad decente.
+
+Como nota final, es acá donde se desvela el potencial verdadero de los modelos lineales generalizados, los cuales aportan una gran variedad a nuestras opciones, siendo estos nuevos modelos una gran herramienta estadistica para cualquier persona que le interese.
