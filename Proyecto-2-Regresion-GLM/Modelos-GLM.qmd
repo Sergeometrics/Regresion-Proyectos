@@ -35,7 +35,6 @@ En primer lugar se usará la base de datos proporcionada para el curso:
 ```{r}
 #| warning: false
 #| message: false
-#| eval: false
 
 Cons_med <- read_excel("../1. Cons_med.xlsx", sheet = "Sheet1")
 View(Cons_med)
