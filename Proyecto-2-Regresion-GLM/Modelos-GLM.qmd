@@ -41,7 +41,7 @@ View(Cons_med)
 attach(Cons_med)
 ```
 
-La base de datos de cons_med contiene informacion relevante sobre pacientes de un hospital dado de la ciudad de Bogotá. Las variables son las siguientes:
+La base de datos de cons_med contiene información relevante sobre pacientes de un hospital dado de la ciudad de Bogotá. Las variables son las siguientes:
 
 1.  `Sexo`: variable de tipo boolean, donde 0 representa hombres y 1 representa mujeres
 
@@ -53,33 +53,33 @@ La base de datos de cons_med contiene informacion relevante sobre pacientes de u
 
 5.  `Sisben`: Variable tipo boolean, donde 0 representa si la persona no pertenece al sisben y 1 si pertenece
 
-6.  `Num_enf`: Numero de enfermedades que presento la persona en el ultimo semestre
+6.  `Num_enf`: Número de enfermedades que presentó la persona en el último semestre
 
-7.  `Num_dias_inc`: Numero de dias de incapacidad de la persona generados en el ultimo semestre
+7.  `Num_dias_inc`: Número de días de incapacidad de la persona generados en el último semestre
 
-8.  `Percep`: Percepcion de la calidad del servicio de salud, usando una escala del 1 al 10, siendo 1 pesimo y 10 excelente
+8.  `Percep`: Percepción de la calidad del servicio de salud, usando una escala del 1 al 10, siendo 1 pésimo y 10 excelente
 
-9.  `tcond1`: Variable indicadora tipo boolean, donde 1 represeta si la persona tiene una enfermedad cronica pero no limita su movimiento y 0 otro caso
+9.  `tcond1`: Variable indicadora tipo boolean, donde 1 representa si la persona tiene una enfermedad crónica pero no limita su movimiento y 0 otro caso
 
-10. `tcond2`: Variable indicadora tipo boelean, donde 1 representa si la persona tiene una enfermedad y su movimiento se encuentra limitado, 0 en otro caso
+10. `tcond2`: Variable indicadora tipo boolean, donde 1 representa si la persona tiene una enfermedad y su movimiento se encuentra limitado, 0 en otro caso
 
-11. `num_con_doc`: Numero de consultas medicas con un doctor en el ultimo semestre
+11. `num_con_doc`: Número de consultas médicas con un doctor en el último semestre
 
-12. `num_con_no_doc`: Numero de consultas con profecionales de la salud no medico en el ultimo semestre
+12. `num_con_no_doc`: Número de consultas con profesionales de la salud no médico en el último semestre
 
-13. `Num_hosp`: Numero de ingresos a un hospital, hospital psiquiatrico, enfermeria o casa de conveniencia durante el ultimo semestre
+13. `Num_hosp`: Número de ingresos a un hospital, hospital psiquiátrico, enfermería o casa de conveniencia durante el último semestre
 
-14. `Num_dia_hosp`: Numero de noches en un hospital, hospital psiquiatrico, enfermeria o casa de conveniencia durante la admision mas reciente: tomada como el punto intermedio de los intervalos
+14. `Num_dia_hosp`: Número de noches en un hospital, hospital psiquiátrico, enfermería o casa de conveniencia durante la admisión más reciente: tomada como el punto intermedio de los intervalos
 
-15. `medicine`: Numero total de medicamentos recetados no prescritos utilizados en los ultimos dos dias
+15. `medicine`: Número total de medicamentos recetados no prescritos utilizados en los últimos dos días
 
-16. `prescrip`: Numero total de medicamentos utilizados por la persona en los ultimos dos dias
+16. `prescrip`: Número total de medicamentos utilizados por la persona en los últimos dos días
 
-17. `no_prescrip`: Numero total de medicamentos no prescritos utilizados en los ultimos dos dias
+17. `no_prescrip`: Número total de medicamentos no prescritos utilizados en los últimos dos días
 
 # Hipótesis
 
-Definiendo a nuestra variable respuesta como `Num_dias_inc` se cree que las variables explicativas que mejor pueden representar al Numero de dias incapacitado son, Sexo, Edad, Numeros de noches hopitalizado, Numero de enfermedades y numero de medicamentos usados. es asì que daremos inicio bajo esta hipotesis a nuestra creacio de distintos modelos.
+Definiendo a nuestra variable respuesta como `Num_dias_inc` se cree que las variables explicativas que mejor pueden representar al Número de días incapacitado son, Sexo, Edad, Números de noches hospitalizado, Número de enfermedades y número de medicamentos usados. Es así que daremos inicio bajo esta hipótesis a nuestra creación de distintos modelos.
 
 # Análisis descriptivo
 
@@ -99,13 +99,13 @@ ggpairs(Cons_med[c("Sexo", "Edad", "Ing_JH", "Med_prep", "Sisben", "Num_enf", "P
   "no_prescrip", "Num_dias_inc")])
 ```
 
-Basado en los graficos de correlaciones realizaremos los modelos iniciales.
+Basado en los gráficos de correlaciones realizaremos los modelos iniciales.
 
 ## 
 
 # Modelos iniciales
 
-De acuerdo con nuestra hipótesis y nuestro análisis prelilminar realizaremos varias series de modelos, iniciando con los modelos de:
+De acuerdo con nuestra hipótesis y nuestro análisis preliminar realizaremos varias series de modelos, iniciando con los modelos de:
 
 ## Regresión Poisson y binomial negativa
 
@@ -139,7 +139,7 @@ abline(h = 0, col = "red", lwd = 2) # No estoy seguro de que muestre que esté c
 
 ## Modelos con inflación de ceros
 
-De acuerdo con nuestra variable dependiente vamos a realizar modelos con `zero inflated`, asi verificamos la validez de estos modelos y la viabilidad de usarlos:
+De acuerdo con nuestra variable dependiente vamos a realizar modelos con `zero inflated`, así verificamos la validez de estos modelos y la viabilidad de usarlos:
 
 ```{r}
 #| warning: false
@@ -252,7 +252,7 @@ abline(h = 0, col = "red", lwd = 2)
 
 ## Comparación de los modelos manuales
 
-De estos modelos creados de manera manual vamos a comparar y realizar el filtrado de los mejores, los cuales seguiran siendo comparados contra modelos de la funcion `step()`:
+De estos modelos creados de manera manual vamos a comparar y realizar el filtrado de los mejores, los cuales seguirán siendo comparados contra modelos de la función `step()`:
 
 ```{r}
 #| warning: false
@@ -272,7 +272,7 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual3.1), "df"))
 
 ## Modelos iniciales grandes
 
-Se crearán de manera automatizada distintos modelos usando la funcion `step()` usando nuestro modelo full `modelo.nb.full` y sus equivalentes `zero inflated` y `zero inflated negative binomial`
+Se crearán de manera automatizada distintos modelos usando la función `step()` usando nuestro modelo full `modelo.nb.full` y sus equivalentes `zero inflated` y `zero inflated negative binomial`
 
 ```{r}
 #| warning: false
@@ -413,7 +413,7 @@ pseudo.R2.McFadden.nb.optimizado <- (logLik(modelo.nb.nulo)-logLik(modelo.nb.opt
 # Parece que el zinb.manual es mejor
 ```
 
-Con esto vemos que, basado en este $R^2$ de McFadden nuestro modelo `zinb.manual` sería el modelo con mayor capacidad explicativa de los creados, así que este será el modelo con el cual se realizarán predicciones, sus coeficientes se interpretaran de la siguiente manera:
+Con esto vemos que, basado en este $R^2$ de McFadden nuestro modelo `zinb.manual` sería el modelo con mayor capacidad explicativa de los creados, así que este será el modelo con el cual se realizarán predicciones, sus coeficientes se interpretarán de la siguiente manera:
 
 #### Modelo de conteo
 
@@ -435,7 +435,7 @@ Con esto vemos que, basado en este $R^2$ de McFadden nuestro modelo `zinb.manual
 
 - **`Percep`:** Un aumento en la percepción se asocia con un aumento del 7.99% en los días de ingreso. Este efecto es altamente significativo.
 
-Sin embargo al tratarse de un modelo inflado en ceros tambien se necesita el segundo modelo "generador de ceros".
+Sin embargo al tratarse de un modelo inflado en ceros también se necesita el segundo modelo "generador de ceros".
 
 #### Modelo de inflación de ceros
 
@@ -496,6 +496,6 @@ ggpairs(Cons_med_res[c("Sexo", "Edad", "Ing_JH", "Med_prep", "Sisben", "Num_enf"
 
 # Conclusiones
 
-Al tratarse de una prediccion de `num_dias_inc` es entendible que la generacion de un modelo `zero inflated` sea de las mas exitosas. es asi como se generaron predicciones bajo un modelo con interpretabilidad decente.
+Al tratarse de una predicción de `num_dias_inc` es entendible que la generación de un modelo `zero inflated` sea de las más exitosas. Es así como se generaron predicciones bajo un modelo con interpretabilidad decente.
 
-Como nota final, es acá donde se desvela el potencial verdadero de los modelos lineales generalizados, los cuales aportan una gran variedad a nuestras opciones, siendo estos nuevos modelos una gran herramienta estadistica para cualquier persona que le interese.
+Como nota final, es acá donde se desvela el potencial verdadero de los modelos lineales generalizados, los cuales aportan una gran variedad a nuestras opciones, siendo estos nuevos modelos una gran herramienta estadística para cualquier persona que le interese.
