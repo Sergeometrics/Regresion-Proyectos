@@ -2,6 +2,16 @@
 title: "Modelos lineales generalizados"
 ---
 
+# Integrantes:
+
+Ana Lucia Acosta Moreno
+
+Sergio Alejandro Buitrago Melo
+
+David Camero Pardo
+
+Camilo Andres Murcia Perdomo
+
 ```{r}
 #| echo: false
 #| warning: false
@@ -23,7 +33,6 @@ library(MASS)
 En primer lugar se usará la base de datos proporcionada para el curso:
 
 ```{r}
-
 #| warning: false
 #| message: false
 #| eval: false
@@ -102,7 +111,6 @@ De acuerdo con nuestra hipótesis y nuestro análisis prelilminar realizaremos v
 ## Regresión Poisson y binomial negativa
 
 ```{r}
-
 #| warning: false
 #| message: false
 
@@ -135,8 +143,6 @@ abline(h = 0, col = "red", lwd = 2) # No estoy seguro de que muestre que esté c
 De acuerdo con nuestra variable dependiente vamos a realizar modelos con `zero inflated`, asi verificamos la validez de estos modelos y la viabilidad de usarlos:
 
 ```{r}
-
-
 #| warning: false
 #| message: false
 
@@ -179,8 +185,6 @@ Se realiza un filtrado preliminar de algunos modelos, realizando la prueba `qchi
 ## Prueba chi-cuadrado
 
 ```{r}
-
-
 #| warning: false
 #| message: false
 
@@ -203,8 +207,6 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.3), "df")) - sum(r.pe
 Basado en los resultados de nuestros primeros modelos se creará una segunda tanda de modelos.
 
 ```{r}
-
-
 #| warning: false
 #| message: false
 
@@ -254,7 +256,6 @@ abline(h = 0, col = "red", lwd = 2)
 De estos modelos creados de manera manual vamos a comparar y realizar el filtrado de los mejores, los cuales seguiran siendo comparados contra modelos de la funcion `step()`:
 
 ```{r}
-
 #| warning: false
 #| message: false
 
@@ -275,7 +276,6 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual3.1), "df"))
 Se crearán de manera automatizada distintos modelos usando la funcion `step()` usando nuestro modelo full `modelo.nb.full` y sus equivalentes `zero inflated` y `zero inflated negative binomial`
 
 ```{r}
-
 #| warning: false
 #| message: false
 
@@ -315,8 +315,6 @@ plot(r.pearson.zip.optimizado)
 ## Modelos ZIP y colinealidad
 
 ```{r}
-
-
 #| warning: false
 #| message: false
 
@@ -377,8 +375,6 @@ modelo2.3
 modelo1.2
 
 ```{r}
-
-
 #| warning: false
 #| message: false
 
@@ -398,7 +394,6 @@ qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.optimizado), "df"))
 Para la comparación de nuestros modelos finalistas los vamos a comparar de igual manera usando el $R^2$ de McFadden tal que:
 
 ```{r}
-
 #| warning: false
 #| message: false
 
@@ -484,7 +479,6 @@ predicciones.zinb.manual
 # Análisis de residuales
 
 ```{r}
-
 #| warning: false
 #| message: false
 

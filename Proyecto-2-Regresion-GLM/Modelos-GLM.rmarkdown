@@ -1,0 +1,508 @@
+---
+title: "Modelos lineales generalizados"
+---
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+
+library(readxl)
+library(ggplot2)
+library(dplyr)
+library(tidyverse)
+library(car)
+library(GGally)
+library(pscl)
+library(AER)
+library(MASS)
+```
+
+# Base de datos, las variables e hipótesis
+
+En primer lugar se usará la base de datos proporcionada para el curso:
+
+```{r}
+
+#| warning: false
+#| message: false
+#| eval: false
+
+Cons_med <- read_excel("../1. Cons_med.xlsx", sheet = "Sheet1")
+View(Cons_med)
+attach(Cons_med)
+```
+
+La base de datos de cons_med contiene informacion relevante sobre pacientes de un hospital dado de la ciudad de Bogotá. Las variables son las siguientes:
+
+1.  `Sexo`: variable de tipo boolean, donde 0 representa hombres y 1 representa mujeres
+
+2.  `Edad`: Edad en años cumplidos
+
+3.  `Ing_JH`: Ingreso el jefe de hogar en miles de pesos dividido en mil
+
+4.  `Med_prep`: Variable tipo boolean, donde 0 representa si la persona no tiene medicina prepagada y 1 si la tiene
+
+5.  `Sisben`: Variable tipo boolean, donde 0 representa si la persona no pertenece al sisben y 1 si pertenece
+
+6.  `Num_enf`: Numero de enfermedades que presento la persona en el ultimo semestre
+
+7.  `Num_dias_inc`: Numero de dias de incapacidad de la persona generados en el ultimo semestre
+
+8.  `Percep`: Percepcion de la calidad del servicio de salud, usando una escala del 1 al 10, siendo 1 pesimo y 10 excelente
+
+9.  `tcond1`: Variable indicadora tipo boolean, donde 1 represeta si la persona tiene una enfermedad cronica pero no limita su movimiento y 0 otro caso
+
+10. `tcond2`: Variable indicadora tipo boelean, donde 1 representa si la persona tiene una enfermedad y su movimiento se encuentra limitado, 0 en otro caso
+
+11. `num_con_doc`: Numero de consultas medicas con un doctor en el ultimo semestre
+
+12. `num_con_no_doc`: Numero de consultas con profecionales de la salud no medico en el ultimo semestre
+
+13. `Num_hosp`: Numero de ingresos a un hospital, hospital psiquiatrico, enfermeria o casa de conveniencia durante el ultimo semestre
+
+14. `Num_dia_hosp`: Numero de noches en un hospital, hospital psiquiatrico, enfermeria o casa de conveniencia durante la admision mas reciente: tomada como el punto intermedio de los intervalos
+
+15. `medicine`: Numero total de medicamentos recetados no prescritos utilizados en los ultimos dos dias
+
+16. `prescrip`: Numero total de medicamentos utilizados por la persona en los ultimos dos dias
+
+17. `no_prescrip`: Numero total de medicamentos no prescritos utilizados en los ultimos dos dias
+
+# Hipótesis
+
+Definiendo a nuestra variable respuesta como `Num_dias_inc` se cree que las variables explicativas que mejor pueden representar al Numero de dias incapacitado son, Sexo, Edad, Numeros de noches hopitalizado, Numero de enfermedades y numero de medicamentos usados. es asì que daremos inicio bajo esta hipotesis a nuestra creacio de distintos modelos.
+
+# Análisis descriptivo
+
+## Variable respuesta
+
+Analizaremos las correlaciones y el histograma en los siguientes gráficos:
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+
+hist(Num_dias_inc) # Parece estar inflado en cero
+
+ggpairs(Cons_med[c("Sexo", "Edad", "Ing_JH", "Med_prep", "Sisben", "Num_enf", "Percep", "tcond1",
+  "tcond2", "num_con_doc", "num_con_no_doc", "Num_hosp", "Num_dia_hosp", "medicine", "prescrip",
+  "no_prescrip", "Num_dias_inc")])
+```
+
+Basado en los graficos de correlaciones realizaremos los modelos iniciales.
+
+## 
+
+# Modelos iniciales
+
+De acuerdo con nuestra hipótesis y nuestro análisis prelilminar realizaremos varias series de modelos, iniciando con los modelos de:
+
+## Regresión Poisson y binomial negativa
+
+```{r}
+
+#| warning: false
+#| message: false
+
+# Primero quiero ver cómo se comporta la disperción de los residuales usando glm poi
+
+modelo1.1 <- glm(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip,
+  family = "poisson")
+summary(modelo1.1)
+
+# Verificación sobredispersión
+r.pearson1.1 <- residuals(modelo1.1, type = "pearson")
+hist(r.pearson1.1)
+plot(fitted(modelo1.1), r.pearson1.1)
+abline(h = 0, col = "red", lwd = 2)
+
+dispersiontest(modelo1.1) 
+dispersiontest(modelo1.1, trafo = 2)
+
+modelo1.2 <- glm.nb(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip)
+summary(modelo1.2)
+
+r.pearson1.2 <- residuals(modelo1.2, type = "pearson")
+hist(r.pearson1.2)
+plot(fitted(modelo1.2), r.pearson1.2)
+abline(h = 0, col = "red", lwd = 2) # No estoy seguro de que muestre que esté cero inflado
+```
+
+## Modelos con inflación de ceros
+
+De acuerdo con nuestra variable dependiente vamos a realizar modelos con `zero inflated`, asi verificamos la validez de estos modelos y la viabilidad de usarlos:
+
+```{r}
+
+
+#| warning: false
+#| message: false
+
+# Modelos ZI
+modelo2.1 <- zeroinfl(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip|
+  Ing_JH + Num_enf + prescrip,
+  data = Cons_med,
+  dist = "poisson")
+summary(modelo2.1)
+
+# Ver sobredispersión
+r.pearson2.1 <- residuals(modelo2.1, type = "pearson") 
+plot(r.pearson2.1)
+plot(fitted(modelo2.1), r.pearson2.1)
+abline(h = 0, col = "red", lwd = 2)
+# Parece haber sobredispersión
+
+modelo2.2 <- zeroinfl(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip|
+  Ing_JH + Num_enf + prescrip,
+  data = Cons_med,
+  dist = "negbin")
+summary(modelo2.2) # Como generó NaN, voy a eliminar la variable Ing_JH
+
+modelo2.3 <- zeroinfl(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip|
+  Num_enf + prescrip,
+  data = Cons_med,
+  dist = "negbin")
+summary(modelo2.3) 
+
+r.pearson2.3 <- residuals(modelo2.3, type = "pearson")
+hist(r.pearson2.3)
+plot(fitted(modelo2.3), r.pearson2.3)
+abline(h = 0, col = "red", lwd = 2)
+```
+
+# Evaluación y selección de modelos
+
+Se realiza un filtrado preliminar de algunos modelos, realizando la prueba `qchisq`.
+
+## Prueba chi-cuadrado
+
+```{r}
+
+
+#| warning: false
+#| message: false
+
+
+# Miraré todos a los que le saqué residuales de pearson por si acaso.
+# En las restas queremos números grandes, pues queremos la estadística de prueba 
+# "sum(residuales^2)" pequeña.
+
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo1.1), "df")) - sum(r.pearson1.1^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo1.2), "df")) - sum(r.pearson1.2^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.1), "df")) - sum(r.pearson2.1^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.3), "df")) - sum(r.pearson2.3^2)
+
+# Los modelos 1.1 y 2.1 a través de la prueba son claramente malos, luego los eliminamos.
+# Entre los modelos 1.2 y 2.3, el "mejor" es 1.2
+```
+
+## Modelos manuales y selección por pasos
+
+Basado en los resultados de nuestros primeros modelos se creará una segunda tanda de modelos.
+
+```{r}
+
+
+#| warning: false
+#| message: false
+
+modelo1.3 <- update(modelo1.2, ~ . + tcond2 + Med_prep + no_prescrip + Percep)
+summary(modelo1.3) 
+# Voy a usar la función step para buscar el "mejor" modelo desde los dos modelos sobrevivientes
+
+modelo.nb.manual <- step(modelo1.3)
+summary(modelo.nb.manual)
+
+r.pearson.nb.manual <- residuals(modelo.nb.manual, type = "pearson")
+plot(r.pearson.nb.manual)
+plot(fitted(modelo.nb.manual), r.pearson.nb.manual)
+abline(h = 0, col = "red", lwd = 2)
+
+modelo2.4 <- zeroinfl(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip + 
+  tcond2 + Med_prep + no_prescrip + Percep|Num_enf + prescrip,
+  data = Cons_med,
+  dist = "negbin")
+summary(modelo2.4)
+
+modelo.zinb.manual <- step(modelo2.4)
+summary(modelo.zinb.manual)
+
+r.pearson.zinb.manual <- residuals(modelo.zinb.manual, type = "pearson")
+plot(r.pearson.zinb.manual)
+plot(fitted(modelo.zinb.manual), r.pearson.zinb.manual)
+abline(h = 0, col = "red", lwd = 2)
+
+modelo2.5 <- zeroinfl(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip|
+  Num_enf + prescrip,
+  data = Cons_med,
+  dist = "poisson")
+summary(modelo2.5)
+
+modelo.zip.manual3.1 <- step(modelo2.5)
+summary(modelo.zip.manual3.1)
+
+r.pearson.zip.manual3.1 <- residuals(modelo.zip.manual3.1, type = "pearson")
+plot(r.pearson.zip.manual3.1)
+plot(fitted(modelo.zip.manual3.1), r.pearson.zip.manual3.1)
+abline(h = 0, col = "red", lwd = 2)
+```
+
+## Comparación de los modelos manuales
+
+De estos modelos creados de manera manual vamos a comparar y realizar el filtrado de los mejores, los cuales seguiran siendo comparados contra modelos de la funcion `step()`:
+
+```{r}
+
+#| warning: false
+#| message: false
+
+
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.manual), "df")) - 
+  sum(r.pearson.nb.manual^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zinb.manual), "df")) - 
+  sum(r.pearson.zinb.manual^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual3.1), "df")) - 
+  sum(r.pearson.zip.manual3.1^2) # Este es el único malo
+
+# Dos modelos son útiles, pero el modelo.nb.manual es mejor
+# Ahora probaré con un modelo inicial más grande
+```
+
+## Modelos iniciales grandes
+
+Se crearán de manera automatizada distintos modelos usando la funcion `step()` usando nuestro modelo full `modelo.nb.full` y sus equivalentes `zero inflated` y `zero inflated negative binomial`
+
+```{r}
+
+#| warning: false
+#| message: false
+
+
+modelo.nb.full <- glm.nb(Num_dias_inc ~ (Num_dia_hosp + prescrip + tcond2 + no_prescrip + 
+  Percep + Med_prep + Ing_JH + Num_enf + num_con_doc)^2)
+
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zinb.manual), "df")) - 
+  sum((residuals(modelo.nb.full, type = "pearson"))^2)
+# Por chi es malo, hagamos step
+
+modelo.nb.optimizado <- step(modelo.nb.full)
+
+r.pearson.nb.optimizado <- residuals(modelo.nb.optimizado, type = "pearson")
+
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.optimizado), "df")) - 
+  sum((residuals(modelo.nb.optimizado, type = "pearson"))^2)
+# No es malo, pero tenemos modelos mejores
+
+modelo.zinb.full <- zeroinfl(Num_dias_inc ~ (Edad + Num_dia_hosp + Sexo + Num_enf + prescrip + 
+  tcond2 + Med_prep + no_prescrip + Percep)^2|1,
+  data = Cons_med,
+  dist = "negbin")
+
+modelo.zip.full <- zeroinfl(Num_dias_inc ~ (Edad + Num_dia_hosp + Sexo + Num_enf + prescrip + 
+  tcond2 + Med_prep + no_prescrip + Percep)^2,
+  data = Cons_med,
+  dist = "poisson")
+
+
+modelo.zip.optimizado <- step(modelo.zip.full)
+
+r.pearson.zip.optimizado <- residuals(modelo.zip.optimizado, type = "pearson")
+plot(r.pearson.zip.optimizado)
+```
+
+## Modelos ZIP y colinealidad
+
+```{r}
+
+
+#| warning: false
+#| message: false
+
+## Prueba chisq
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.optimizado), "df")) -
+  sum(r.pearson.zip.optimizado^2)
+# Es malo (menos mal, más fácil de interpretar los betas anteriores)
+
+modelo.zip.manual <- step(zeroinfl(Num_dias_inc ~ Edad + Num_dia_hosp + Sexo + Num_enf + prescrip + 
+  tcond2 + Med_prep + no_prescrip + Percep|Num_enf + prescrip,
+  data = Cons_med,
+  dist = "poisson"))
+summary(modelo.zip.manual)
+
+r.pearson.zip.manual <- residuals(modelo.zip.manual, type = "pearson")
+plot(r.pearson.zip.manual)
+
+## Prueba chisq
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual), "df")) -
+  sum(r.pearson.zip.manual^2)
+# También es malo
+
+car::vif(modelo.zip.manual) # Tal vez Edad y Num_enf son colineales.
+# Voy a eliminar ambas por separado a ver qué pasa
+
+modelo.zip.manual1.1 <- update(modelo.zip.manual, ~ . - Edad)
+car::vif(modelo.zip.manual1.1)
+
+modelo.zip.manual1.2 <- update(modelo.zip.manual, ~ . - Num_enf)
+car::vif(modelo.zip.manual1.2)
+
+# En ambos casos, la otra variable sigue siendo colineal, entonces las eliminaré a las dos
+
+modelo.zip.manual2.1 <- update(modelo.zip.manual, ~ . - Edad - Num_enf)
+car::vif(modelo.zip.manual2.1)
+
+## Prueba chisq
+
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zip.manual2.1), "df")) -
+  sum(residuals(modelo.zip.manual2.1)^2)
+# Es malo
+```
+
+# Selección del modelo final
+
+## Comparación de modelos finalistas
+
+Nuestros modelos finalistas que fueron vistos durante las distintas creaciones serán:
+
+modelo.nb.optimizado
+
+modelo.zinb.manual
+
+modelo.nb.manual
+
+modelo2.3
+
+modelo1.2
+
+```{r}
+
+
+#| warning: false
+#| message: false
+
+
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo1.2), "df")) - sum(r.pearson1.2^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo2.3), "df")) - sum(r.pearson2.3^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.manual), "df")) - 
+  sum(r.pearson.nb.manual^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.zinb.manual), "df")) - 
+  sum(r.pearson.zinb.manual^2)
+qchisq(p = 0.95, df = nrow(Cons_med) - attr(logLik(modelo.nb.optimizado), "df")) - 
+  sum((residuals(modelo.nb.optimizado, type = "pearson"))^2)
+```
+
+## Pseudo-(R\^2) de McFadden
+
+Para la comparación de nuestros modelos finalistas los vamos a comparar de igual manera usando el $R^2$ de McFadden tal que:
+
+```{r}
+
+#| warning: false
+#| message: false
+
+
+modelo.nb.nulo <- glm.nb(Num_dias_inc ~ 1) # 1.2, nb.manual, nb.optimizado
+modelo.zinb.nulo <- zeroinfl(Num_dias_inc ~ 1|1, dist = "negbin") #2.3, zinb.manual
+
+pseudo.R2.McFadden1.2 <- (logLik(modelo.nb.nulo)-logLik(modelo1.2))/logLik(modelo.nb.nulo)
+
+pseudo.R2.McFadden2.3 <- (logLik(modelo.zinb.nulo)-logLik(modelo2.3))/logLik(modelo.zinb.nulo)
+
+pseudo.R2.McFadden.nb.manual <- (logLik(modelo.nb.nulo)-logLik(modelo.nb.manual))/logLik(modelo.nb.nulo)
+
+pseudo.R2.McFadden.zinb.manual <- (logLik(modelo.zinb.nulo)-logLik(modelo.zinb.manual))/logLik(modelo.zinb.nulo)
+
+pseudo.R2.McFadden.nb.optimizado <- (logLik(modelo.nb.nulo)-logLik(modelo.nb.optimizado))/logLik(modelo.nb.nulo)
+
+# Parece que el zinb.manual es mejor
+```
+
+Con esto vemos que, basado en este $R^2$ de McFadden nuestro modelo `zinb.manual` sería el modelo con mayor capacidad explicativa de los creados, así que este será el modelo con el cual se realizarán predicciones, sus coeficientes se interpretaran de la siguiente manera:
+
+#### Modelo de conteo
+
+- **`Intercept :`** El número base de días de ingreso es aproximadamente 2.4 días (e\^0.8829), manteniendo constantes todas las demás variables.
+
+- **`Edad` :** Cada año adicional de edad se asocia con un aumento del 1.35% en el número de días de ingreso. Este efecto es estadísticamente significativo.
+
+- **`Num_dia_hosp` :** Cada día adicional de hospitalización previa se asocia con un aumento del 1.24% en los días de ingreso. Este efecto es estadísticamente significativo.
+
+- **`Num_enf`:** Cada enfermedad adicional se asocia con una disminución del 6.27% en los días de ingreso. Este resultado muestra una tendencia a la significancia pero no alcanza el nivel convencional de 0.05.
+
+- **`Prescrip` :** La presencia de prescripción se asocia con un aumento del 3.71% en los días de ingreso, pero este efecto no es estadísticamente significativo.
+
+- **`Tcond2` :** La presencia de la condición crónica 2 se asocia con un aumento del 20.20% en los días de ingreso. Este efecto es estadísticamente significativo.
+
+- **`Med_prep`:** La presencia de preparación médica se asocia con una disminución del 30.04% en los días de ingreso. Este efecto es altamente significativo.
+
+- **`No_prescrip`:** La ausencia de prescripción se asocia con una disminución del 1.55% en los días de ingreso, pero este efecto no es estadísticamente significativo.
+
+- **`Percep`:** Un aumento en la percepción se asocia con un aumento del 7.99% en los días de ingreso. Este efecto es altamente significativo.
+
+Sin embargo al tratarse de un modelo inflado en ceros tambien se necesita el segundo modelo "generador de ceros".
+
+#### Modelo de inflación de ceros
+
+- **`Intercept` :** El log-odds base de tener un cero adicional (cero inflado) es 1.2571, lo que indica una probabilidad considerable de observar ceros adicionales.
+
+- **`Edad` :** Cada año adicional de edad aumenta los log-odds de tener un cero adicional en 0.0231. Este efecto es altamente significativo, lo que sugiere que las personas mayores tienen mayor probabilidad de tener cero días de ingreso.
+
+- **`Num_dia_hosp`:** Cada día adicional de hospitalización previa disminuye los log-odds de tener un cero adicional en 0.0195. Este efecto es altamente significativo.
+
+- **`Num_enf` :** Cada enfermedad adicional disminuye los log-odds de tener un cero adicional en 0.1051. Este efecto es estadísticamente significativo.
+
+- **`Prescrip`:** La presencia de prescripción disminuye los log-odds de tener un cero adicional en 0.2682. Este efecto es altamente significativo, indicando que las personas con prescripción tienen menor probabilidad de tener cero días de ingreso.
+
+- **`Tcond2`:** La presencia de la condición crónica 2 disminuye los log-odds de tener un cero adicional en 0.5782. Este efecto es altamente significativo y de gran magnitud, indicando que las personas con esta condición crónica tienen mucha menor probabilidad de tener cero días de ingreso.
+
+- **`Med_prep`:** La presencia de preparación médica disminuye los log-odds de tener un cero adicional en 0.2276. Este efecto es estadísticamente significativo.
+
+- **`No_prescrip`:** La ausencia de prescripción disminuye los log-odds de tener un cero adicional en 0.1997. Este efecto es estadísticamente significativo.
+
+- **`Percep`:** Un aumento en la percepción disminuye los log-odds de tener un cero adicional en 0.1148. Este efecto es altamente significativo.
+
+# Predicciones
+
+```{r}
+casos_prediccion <- Cons_med |> slice_head(n = 3)
+
+predicciones.zinb.manual <- data.frame(
+  caso = seq_len(nrow(casos_prediccion)),
+  dias_observados = casos_prediccion$Num_dias_inc,
+  dias_predichos = predict(
+    modelo.zinb.manual,
+    newdata = casos_prediccion,
+    type = "response"
+  )
+)
+
+predicciones.zinb.manual
+```
+
+# Análisis de residuales
+
+```{r}
+
+#| warning: false
+#| message: false
+
+
+# modelo1.2
+
+Cons_med_res <- Cons_med |> mutate(residuales1.2 = r.pearson1.2, residuales2.3 = r.pearson2.3, 
+    residuales.nb.manual = r.pearson.nb.manual, residuales.zinb.manual = r.pearson.zinb.manual, 
+  residuales.nb.optimizado = r.pearson.nb.optimizado)
+
+ggpairs(Cons_med_res[c("Sexo", "Edad", "Ing_JH", "Med_prep", "Sisben", "Num_enf", "Percep", 
+  "tcond1", "tcond2", "num_con_doc", "num_con_no_doc", "Num_hosp", "Num_dia_hosp", "medicine", 
+  "prescrip", "no_prescrip", "residuales1.2", "residuales2.3", "residuales.nb.manual", 
+  "residuales.zinb.manual", "residuales.nb.optimizado")])
+```
+
+# Conclusiones
+
+Al tratarse de una prediccion de `num_dias_inc` es entendible que la generacion de un modelo `zero inflated` sea de las mas exitosas. es asi como se generaron predicciones bajo un modelo con interpretabilidad decente.
+
+Como nota final, es acá donde se desvela el potencial verdadero de los modelos lineales generalizados, los cuales aportan una gran variedad a nuestras opciones, siendo estos nuevos modelos una gran herramienta estadistica para cualquier persona que le interese.
